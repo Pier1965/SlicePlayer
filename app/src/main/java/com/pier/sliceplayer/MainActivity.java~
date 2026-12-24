@@ -1,0 +1,143 @@
+package com.pier.sliceplayer;
+
+import android.os.Bundle;
+import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.material.slider.RangeSlider;
+
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import java.util.List;
+
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+
+public class MainActivity extends AppCompatActivity {
+    
+    private MediaPlayer mediaPlayer;
+		private TextView tvFileInfo, tvRange;
+		private RangeSlider rangeSlider;
+		private EditText etLoops;
+		
+		private final Handler handler = new Handler(Looper.getMainLooper());
+		private int remainingLoops = 0;
+		private int startMs = 0;
+		private int endMs = 0;
+		
+		@Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+        
+        
+        tvFileInfo = findViewById(R.id.tvFileInfo);
+        tvRange = findViewById(R.id.tvRange);
+				etLoops = findViewById(R.id.etLoops);
+        rangeSlider = findViewById(R.id.rangeSlider);
+        rangeSlider.setValues(20f, 80f);
+        rangeSlider.addOnChangeListener((slider, value, fromUser) -> {
+    List<Float> vals = slider.getValues();
+    tvRange.setText(String.format("Intervallo: %.0f s - %.0f s", vals.get(0), vals.get(1)));
+});
+				Button btnPickFile = findViewById(R.id.btnPickFile);
+        btnPickFile.setOnClickListener(v -> pickAudio.launch(new String[]{"audio/*"}));
+        
+        Button btnPlay = findViewById(R.id.btnPlay);
+        btnPlay.setOnClickListener(v -> startPlayback());
+        
+        Button btnStop = findViewById(R.id.btnStop);
+        btnStop.setOnClickListener(v -> stopPlayback());
+    }
+    
+   private final ActivityResultLauncher<String[]> pickAudio =
+    registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+        if (uri != null) {
+            loadAudio(uri);
+        }
+    });
+    
+    private void loadAudio(Uri uri) {
+    try {
+        if (mediaPlayer != null) {
+            mediaPlayer.release();
+        }
+        mediaPlayer = new MediaPlayer();
+        mediaPlayer.setDataSource(this, uri);
+        mediaPlayer.prepare();
+
+        float durationSec = Math.max(1f, mediaPlayer.getDuration() / 1000f);
+        rangeSlider.setValueFrom(0f);
+        rangeSlider.setValueTo(durationSec);
+        rangeSlider.setValues(0f, durationSec);
+
+        tvFileInfo.setText(getFileName(uri) + " (" + (int) durationSec + " s)");
+    } catch (Exception e) {
+        tvFileInfo.setText("Errore caricamento: " + e.getMessage());
+    }
+	}	
+	private String getFileName(Uri uri) {
+    String name = "File audio";
+    try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+        if (cursor != null && cursor.moveToFirst()) {
+            int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+            if (idx >= 0) name = cursor.getString(idx);
+        }
+    }
+    return name;
+	}
+	private final Runnable checkPosition = new Runnable() {
+    @Override
+    public void run() {
+        if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+            if (mediaPlayer.getCurrentPosition() >= endMs) {
+                onSliceFinished();
+                return;
+            }
+            handler.postDelayed(this, 100);
+        }
+    }
+	};
+	private void onSliceFinished() {
+		  remainingLoops--;
+		  if (remainingLoops > 0) {
+		      mediaPlayer.seekTo(startMs);
+		      if (!mediaPlayer.isPlaying()) mediaPlayer.start();
+		      handler.postDelayed(checkPosition, 100);
+		  } else {
+		      stopPlayback();
+		  }
+	}
+	private void startPlayback() {
+    if (mediaPlayer == null) return;
+    stopPlayback();
+
+    List<Float> vals = rangeSlider.getValues();
+    startMs = (int) (vals.get(0) * 1000);
+    endMs = (int) (vals.get(1) * 1000);
+    if (endMs <= startMs) return;
+
+    String loopsText = etLoops.getText().toString().trim();
+    remainingLoops = loopsText.isEmpty() ? 1 : Math.max(1, Integer.parseInt(loopsText));
+
+    mediaPlayer.setOnCompletionListener(mp -> onSliceFinished());
+    mediaPlayer.seekTo(startMs);
+    mediaPlayer.start();
+    handler.postDelayed(checkPosition, 100);
+	}
+
+	private void stopPlayback() {
+    handler.removeCallbacks(checkPosition);
+    if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+        mediaPlayer.pause();
+    }
+	}
+	@Override
+	protected void onDestroy(){
+			super.onDestroy();
+			if (mediaPlayer != null) mediaPlayer.release();
+		}
+}

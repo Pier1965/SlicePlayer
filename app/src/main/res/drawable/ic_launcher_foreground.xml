@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Barre della forma d'onda -->
+    <path
+        android:fillColor="#9FA8DA"
+        android:pathData="M24,46 h4 v16 h-4 z" />
+    <path
+        android:fillColor="#9FA8DA"
+        android:pathData="M32,38 h4 v32 h-4 z" />
+
+    <!-- Fetta selezionata (bianco pieno) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,32 h4 v44 h-4 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,26 h4 v56 h-4 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M58,34 h4 v40 h-4 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M66,40 h4 v28 h-4 z" />
+
+    <!-- Parte esterna finale -->
+    <path
+        android:fillColor="#9FA8DA"
+        android:pathData="M74,44 h4 v20 h-4 z" />
+    <path
+        android:fillColor="#9FA8DA"
+        android:pathData="M82,48 h4 v12 h-4 z" />
+
+    <!-- Due lineette verticali di taglio (inizio e fine) -->
+    <path
+        android:fillColor="#FF8A80"
+        android:pathData="M38,24 h2.5 v60 h-2.5 z" />
+    <path
+        android:fillColor="#FF8A80"
+        android:pathData="M70.5,24 h2.5 v60 h-2.5 z" />
+</vector>
